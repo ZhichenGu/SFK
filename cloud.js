@@ -39,6 +39,17 @@ window.SFKCloud = (() => {
   }
   return {configured,compactSignature,compactRecord,cleanRecord,
     async list(teacherId){const rows=[];const filter=teacherId?('&teacher_id=eq.'+encodeURIComponent(teacherId)):'';for(let offset=0;;offset+=1000){const page=await request('/rest/v1/lesson_records?select=id,student_name,teacher_name,lesson_date,check_in,course_name,signed_at,revision,updated_at'+filter+'&order=lesson_date.desc,check_in.desc,id&limit=1000&offset='+offset);rows.push(...page);if(page.length<1000)return rows;}},
+    // Read text only for the opened profile, never signatures or sharing tokens.
+    async profileLessons(ids){
+      const result=[];
+      for(let i=0;i<ids.length;i+=80){
+        const batch=ids.slice(i,i+80);
+        const fields='id,student_name,course_name,lesson_date,check_in,teacher_name,content:record->>content,homework:record->>homework';
+        const rows=await request('/rest/v1/lesson_records?select='+fields+'&id=in.('+batch.map(encodeURIComponent).join(',')+')');
+        for(const r of rows)result.push({id:r.id,record:{studentName:r.student_name,courseName:r.course_name,lessonDate:r.lesson_date,checkIn:r.check_in,teacherName:r.teacher_name,content:r.content,homework:r.homework}});
+      }
+      return result;
+    },
     async get(id){const rows=await request('/rest/v1/lesson_records?id=eq.'+encodeURIComponent(id)+'&select=id,record,revision,signed_at,updated_at,share_token,share_expires_at');if(!rows?.length)throw Error('没有找到这份签单。');rows[0].published=!!(rows[0].share_token&&new Date(rows[0].share_expires_at)>new Date());rows[0].record=cleanRecord(rows[0].record);return rows[0];},
     save:(id,revision,record,teacherId)=>rpc('save_lesson',{p_id:id,p_expected_revision:revision,p_record:record,p_teacher_id:teacherId||null}),
     remove:id=>rpc('delete_lesson',{p_id:id}),

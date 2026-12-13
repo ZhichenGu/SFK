@@ -40,7 +40,15 @@ const record = name => ({ schemaVersion: 1, courseName: '项目课', lessonDate:
         if (url.pathname === '/config.js') return route.fulfill({ contentType: 'text/javascript', body: `window.SFK_CONFIG={supabaseUrl:${JSON.stringify(origin)},supabasePublishableKey:'isolated-test',siteUrl:'https://example.test/SFK/'};` });
         if (url.pathname === '/rest/v1/teachers') return reply([teacher]);
         if (url.pathname === '/rest/v1/lesson_records') {
-          const id = url.searchParams.get('id')?.slice(3);
+          const filter = url.searchParams.get('id');
+          if (filter?.startsWith('in.(')) {
+            const ids=filter.slice(4,-1).split(',');
+            const projection=url.searchParams.get('select');
+            assert.ok(projection.includes('content:record->>content,homework:record->>homework'));
+            assert.ok(!projection.includes('share_token'));
+            return reply(ids.map(id=>db.get(id)).filter(Boolean).map(r=>({...meta(r),content:r.record.content,homework:r.record.homework})));
+          }
+          const id = filter?.slice(3);
           if (id) { if (api.detailGate) { const gate = api.detailGate; api.detailGate = null; gate.started.resolve(); await gate.release.promise; } return reply(db.has(id) ? [db.get(id)] : []); }
           return reply([...db.values()].map(meta));
         }
@@ -93,6 +101,37 @@ const record = name => ({ schemaVersion: 1, courseName: '项目课', lessonDate:
     }
     async function test(name, run) { await run(); console.log('PASS', name); }
 
+    await test('正式入口使用签单汇总，布局、归档和跟进仅本机保存',async()=>{
+      const f=await fixture(),{page,db}=f;
+      page.setDefaultTimeout(4500);
+      const click=q=>page.locator(q).click();
+      db.set('a',f.row('a',{...record('示例同学'),homework:'完成模型'}));
+      db.set('b',f.row('b',{...record('示例同学'),lessonDate:'2026-10-17'}));
+      await page.addInitScript(()=>{localStorage.setItem('sfk-desk-layout','cards');localStorage.setItem('sfk-demo-feedback-v1:test','invalid');});
+      await f.home();
+      await page.locator('#record-list.list .record-card').nth(1).waitFor();
+      await click('#select-all');
+      await click('.lookup-actions [data-view=cards]');
+      assert.equal(await page.locator('.cards input:checked').count(),2);
+      await click('#generate-feedback');await click('#feedback-template');
+      await page.fill('#feedback-text','🔸当前项目：模型\n🔸最新进度百分比：45%\n🔸最新作业：完成模型');
+      await click('#archive-save');await click('#feedback-close');
+      async function profile(){
+        await click('.mode-switch button:last-child');
+        await click('.student-tile');
+        await page.locator('#archive .growth').waitFor();
+        assert.match(await page.innerText('#archive'),/测试内容/);
+        await click('.profile-tabs button:nth-child(2)');
+      }
+      await profile();
+      await page.selectOption('.task-title select','已完成');
+      await f.home();await page.locator('#record-list.cards .record-card').nth(1).waitFor();
+      await profile();assert.equal(await page.inputValue('.task-title select'),'已完成');
+      await click('.profile-tabs button:last-child');
+      assert.match(await page.innerText('.archive-text'),/45%/);
+      assert.equal(f.saves.length+f.publishes.length+f.api.feedbackCalls.length,0);
+      await f.close();
+    });
     await test('长姓名签名完整缩放，图片边缘不裁切且可导出',async()=>{
       const f=await fixture();await f.home();const result=await f.page.evaluate(async()=>{
         const names=['W'.repeat(24),'测试'.repeat(12),'Alexandra Montgomery'];const results=[];
@@ -187,6 +226,8 @@ const record = name => ({ schemaVersion: 1, courseName: '项目课', lessonDate:
       await page.locator('#generate-feedback').click(); await page.locator('#feedback-dialog').waitFor({ state: 'visible' });
       assert.equal(await page.locator('#feedback-result').isVisible(), false);
       assert.equal(await page.locator('#feedback-homework').inputValue(), '补充草图');
+      assert.equal(await page.locator('#feedback-teacher').isVisible(),false);
+      await page.locator('#feedback-more summary').click();
       await page.locator('#feedback-teacher').fill('导师甲');
       await page.locator('#feedback-progress').fill('35');
       await page.locator('#feedback-pronoun').selectOption('她');
@@ -296,9 +337,9 @@ const record = name => ({ schemaVersion: 1, courseName: '项目课', lessonDate:
 
     await test('品牌入口始终可返回首页，保留当前教师与编辑内容，版本号不随页面标题消失', async () => {
       const f = await fixture(), { page } = f;
-      await page.goto(origin); assert.equal(await page.locator('#app-version').textContent(), 'v0.11');
+      await page.goto(origin); assert.equal(await page.locator('#app-version').textContent(), 'v0.18');
       const scripts = await page.locator('script[src]').evaluateAll(nodes => nodes.map(e => new URL(e.src).searchParams.get('v')));
-      assert.ok(scripts.length > 0 && scripts.every(v => 'v' + v === 'v0.11'));
+      assert.ok(scripts.length > 0 && scripts.every(v => 'v' + v === 'v0.18'));
       await page.getByRole('link', { name: '返回首页', exact: true }).click(); await page.locator('#dashboard').waitFor({ state: 'visible' });
       await page.locator('#user-chip-btn').click(); await page.getByRole('button', { name: teacher.name, exact: true }).click();
       await page.locator('#new-record').click(); await page.locator('#studentName').fill('首页导航测试');
@@ -308,17 +349,18 @@ const record = name => ({ schemaVersion: 1, courseName: '项目课', lessonDate:
       assert.ok((await page.locator('#user-chip-btn').textContent()).includes(teacher.name));
       for (const entry of ['batch-new', 'ocr-new']) {
         await page.locator('#' + entry).click(); await page.getByRole('link', { name: '返回首页', exact: true }).click();
-        await page.locator('#dashboard').waitFor({ state: 'visible' }); assert.equal(await page.locator('#app-version').textContent(), 'v0.11');
+        await page.locator('#dashboard').waitFor({ state: 'visible' }); assert.equal(await page.locator('#app-version').textContent(), 'v0.18');
       }
-      await page.screenshot({ path: '/tmp/sfk-home-v0.11-desktop.png', fullPage: true });
+      await page.screenshot({ path: '/tmp/sfk-home-v0.18-desktop.png', fullPage: true });
       await page.setViewportSize({ width: 375, height: 812 });
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       assert.equal(await page.locator('#app-version').isVisible(), true);
-      await page.screenshot({ path: '/tmp/sfk-home-v0.11-mobile.png', fullPage: true });
+      await page.screenshot({ path: '/tmp/sfk-home-v0.18-mobile.png', fullPage: true });
       const shared = f.row('home-student', record('学生首页测试')); shared.share_token = token; f.db.set(shared.id, shared);
       await page.goto(origin + '/#request=' + token); await page.reload(); await page.locator('main.layout').waitFor({ state: 'visible' });
+      assert.equal(await page.locator('#archive').count(),0);
       await page.getByRole('link', { name: '返回首页', exact: true }).click(); await page.locator('#user-select').waitFor({ state: 'visible' });
-      assert.equal(new URL(page.url()).hash, ''); assert.equal(await page.locator('#app-version').textContent(), 'v0.11');
+      assert.equal(new URL(page.url()).hash, ''); assert.equal(await page.locator('#app-version').textContent(), 'v0.18');
       await f.close();
     });
 

@@ -263,7 +263,7 @@ window.SFKOCR=(()=>{
     const dash=document.getElementById('dashboard');if(dash)dash.hidden=true;
     if(window.SFKBatch&&SFKBatch.view)SFKBatch.view.hidden=true;
     if(window.SFKUser&&SFKUser.view)SFKUser.view.hidden=true;
-    view.hidden=false;document.querySelector('h1').textContent='课表识别新建';
+    view.hidden=false;document.querySelector('h1').textContent='教学工作台';
     renderUpload();window.scrollTo(0,0);
   }
   function hide(){view.hidden=true;}

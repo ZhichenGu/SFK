@@ -28,7 +28,7 @@
    lines.push('🔸最新进度百分比：'+n+'%');
   }else lines.push('🔸最新进度百分比：');
   const contents=[...new Set(lessons.map(r=>r.content).filter(Boolean))];
-  lines.push('🔸课程内容：'+contents.join('；'));
+  lines.push('🔸课程内容：'+contents.reduce((a,b)=>a+(!a||/[。！？；]$/u.test(a)?'':'；')+b,''));
   lines.push('🔸最新作业：'+text(o.homework));
   lines.push('🔸学生表现：'+(text(o.observation)||(contents.length?'可以按自己的节奏逐步熟悉课程内容，在尝试中慢慢积累经验。':'')));
   lines.push('🔸学习建议：'+(text(o.advice)?'建议'+(['他','她'].includes(o.pronoun)?o.pronoun:'学生')+'：'+text(o.advice):''));
@@ -44,18 +44,20 @@
  @media(max-width:600px){#feedback-dialog{padding:16px}#feedback-text{min-height:260px}#feedback-settings{grid-template-columns:1fr}}
  `;document.head.append(style);
  const dialog=document.createElement('dialog');dialog.id='feedback-dialog';dialog.setAttribute('aria-labelledby','feedback-title');dialog.setAttribute('aria-describedby','feedback-note');
- dialog.innerHTML=`<div class="dialog-bar"><h2 id="feedback-title">补充反馈信息</h2><button type="button" id="feedback-close">关闭</button></div>
+ dialog.innerHTML=`<div class="dialog-bar"><h2 id="feedback-title">生成课程反馈</h2><button type="button" id="feedback-close">关闭</button></div>
  <p id="feedback-note" class="hint">AI 生成会将所选课程文字和补充信息提交给 DeepSeek，按用量计费。请核对后发送；正文不添加日期和上课时间。</p>
- <p id="feedback-source"></p><details id="feedback-sources"><summary>核对所选课程（日期仅用于核对）</summary><ul></ul></details>
+ <p id="feedback-source"></p><details id="feedback-sources"><summary>核对课程与作业</summary><ul></ul></details>
  <form id="feedback-settings">
- <label><span>当前导师</span><input id="feedback-teacher" maxlength="100" placeholder="填写老师姓名"><small>所选课程导师一致时自动带入，可修改。</small></label>
- <label><span>学生进度（%）</span><input id="feedback-progress" type="number" min="0" max="100" step="any" placeholder="例如 35；不确定可留空"></label>
- <label><span>学生称谓</span><select id="feedback-pronoun"><option value="学生">学生（不指定）</option><option value="她">她</option><option value="他">他</option></select><small>用于建议措辞；不会根据姓名推测性别。</small></label>
- <label><span>当前项目（选填）</span><input id="feedback-project" maxlength="200" placeholder="例如：项目一 · 对视"></label>
+ <label><span>当前项目</span><input id="feedback-project" maxlength="200" placeholder="例如：项目一 · 对视"></label>
+ <label><span>进度（%）</span><input id="feedback-progress" type="number" min="0" max="100" step="any" placeholder="例如 35"></label>
+ <label class="wide"><span>老师补充</span><textarea id="feedback-observation" maxlength="2000" placeholder="例如，能根据测试结果调整结构。"></textarea></label>
+ <details class="wide" id="feedback-more"><summary>更多选项</summary><div class="feedback-extra">
+ <label><span>当前导师</span><input id="feedback-teacher" maxlength="100" placeholder="填写老师姓名"></label>
+ <label><span>学生称谓</span><select id="feedback-pronoun"><option value="学生">学生（不指定）</option><option value="她">她</option><option value="他">他</option></select></label>
  <label class="wide"><span>本次作业（可调整）</span><textarea id="feedback-homework" maxlength="4000" placeholder="填写本次需要反馈的作业"></textarea><small id="feedback-homework-hint"></small></label>
- <label class="wide"><span>课堂表现补充（选填）</span><textarea id="feedback-observation" maxlength="2000" placeholder="填写实际观察，例如：能根据测试结果调整结构。"></textarea><small>可填写实际观察；留空时生成温和鼓励，不推测态度或成绩。</small></label>
- <label class="wide"><span>学习建议（选填）</span><textarea id="feedback-advice" maxlength="2000" placeholder="例如：先梳理主要问题，再逐项测试。"></textarea><small>与作业分开，可补充一句简短鼓励；留空时由 AI 根据课程提出建议。</small></label>
- <div class="actions wide"><button type="button" id="feedback-template">使用本地模板（免费）</button><button type="submit" id="feedback-regenerate" hidden>重新生成（再次计费）</button><button type="submit" id="feedback-generate" class="primary">AI 生成反馈</button></div></form>
+ <label class="wide"><span>学习建议（选填）</span><textarea id="feedback-advice" maxlength="2000" placeholder="例如：先梳理主要问题，再逐项测试。"></textarea></label>
+ </div></details>
+ <div class="actions wide"><button type="button" id="feedback-template">免费模板</button><button type="submit" id="feedback-regenerate" hidden>重新生成（再次计费）</button><button type="submit" id="feedback-generate" class="primary">AI 生成反馈</button></div></form>
  <div id="feedback-result" hidden><label for="feedback-text">反馈正文（可直接修改）</label><textarea id="feedback-text"></textarea>
  <div class="actions"><button type="button" id="feedback-back">返回调整信息</button><button type="button" class="primary" id="feedback-copy">复制反馈</button></div></div><p id="feedback-status" class="hint" role="status"></p>`;
  document.body.append(dialog);
@@ -65,9 +67,9 @@
  const CACHE_TTL=15*60*1000;
  const fields={teacherName:'teacher',progress:'progress',pronoun:'pronoun',project:'project',homework:'homework',observation:'observation',advice:'advice'};
  const readOptions=()=>Object.fromEntries(Object.entries(fields).map(([key,id])=>[key,el(id).value.trim()]));
- function showResult(value,message){body.value=value;settings.hidden=true;result.hidden=false;el('title').textContent='课程反馈草稿';status.textContent=message;copy.disabled=false;body.focus();}
+ function showResult(value,message){body.value=value;window.SFKArchive?.prepare(current);settings.hidden=true;result.hidden=false;el('note').hidden=true;el('title').textContent='课程反馈草稿';status.textContent=message;copy.disabled=false;body.focus({preventScroll:true});body.setSelectionRange(0,0);body.scrollTop=0;dialog.scrollTop=0;}
  function payload(){const lessons=current.lessons.map(({studentName,courseName,content})=>({studentName,courseName,content}));return {studentName:current.studentName,lessons,options:readOptions()};}
- function cacheKey(input){return JSON.stringify({version:'0.8',site:window.SFK_CONFIG?.supabaseUrl,input,ids:current.lessons.map(r=>r.id)});}
+ function cacheKey(input){return JSON.stringify({version:document.getElementById('app-version').textContent,site:window.SFK_CONFIG?.supabaseUrl,input,ids:current.lessons.map(r=>r.id)});}
  function cached(key){return lastResult?.key===key&&Date.now()-lastResult.at<CACHE_TTL&&lastResult.text.trim();}
  function updateCacheButton(){if(!current||pending)return;const available=cached(cacheKey(payload()));el('generate').textContent=available?'查看上次反馈（不计费）':'AI 生成反馈';el('regenerate').hidden=!available;}
  settings.addEventListener('input',updateCacheButton);settings.addEventListener('change',updateCacheButton);
@@ -95,18 +97,23 @@
   }catch(error){if(pending===controller&&dialog.open)status.textContent='生成失败：'+error.message+' 填写内容已保留，可稍后重试或使用本地模板。';}
   finally{if(pending===controller){pending=null;controls(false);updateCacheButton();}}
  };
- el('back').onclick=()=>{settings.hidden=false;result.hidden=true;el('title').textContent='补充反馈信息';status.textContent='重新生成会替换正文中的手动修改。';el('teacher').focus();updateCacheButton();};
+ el('back').onclick=()=>{settings.hidden=false;result.hidden=true;el('note').hidden=false;el('title').textContent='生成课程反馈';status.textContent='重新生成会替换正文中的手动修改。';el('project').focus({preventScroll:true});dialog.scrollTop=0;updateCacheButton();};
  body.oninput=()=>{status.textContent='';copy.disabled=!body.value.trim();if(shownCacheKey&&lastResult?.key===shownCacheKey)lastResult.text=body.value;};
  copy.onclick=async()=>{const value=body.value;if(!value.trim())return;copy.disabled=true;try{await navigator.clipboard.writeText(value);status.textContent='已复制，可粘贴发送给学生或家长。';}catch{body.focus();body.select();status.textContent='无法自动复制，正文已选中，请手动复制。';}finally{copy.disabled=!body.value.trim();}};
- // Keep drafts in memory only; no feedback or reference history is persisted.
+ // Keep drafts in memory only; only explicit confirmation archives a copy in this browser.
  window.SFKFeedback={prepare,draft,open(rows){
   pending?.abort();pending=null;controls(false);el('generate').textContent='AI 生成反馈';current=prepare(rows);const values=defaults(current);
   for(const [key,id] of Object.entries(fields))el(id).value=values[key];
-  body.value='';copy.disabled=true;status.textContent=SFKCloud.configured?'':'本地预览尚未配置Supabase，可使用免费模板。';settings.hidden=false;result.hidden=true;el('title').textContent='补充反馈信息';
-  el('source').textContent=current.studentName+' · 已选 '+current.lessons.length+' 次课程 · 同名学生请核对课程归属';
+  body.value='';copy.disabled=true;status.textContent='';el('more').open=false;settings.hidden=false;result.hidden=true;el('note').hidden=false;el('title').textContent='生成课程反馈';
+  const describe=()=>{el('source').textContent=[current.studentName,current.lessons.length+' 次课',el('teacher').value.trim(),current.lessons.length>1?'请核对同名学生':'' ].filter(Boolean).join(' · ');};
+  el('teacher').oninput=describe;describe();
+  el('note').textContent=SFKCloud.configured?'以下均可留空。AI 生成会将课程文字与补充信息发送给 DeepSeek，按用量计费。':'以下均可留空。离线体验使用免费模板。';
+  el('template').classList.toggle('primary',!SFKCloud.configured);
+  el('generate').hidden=!SFKCloud.configured;
+  el('more').querySelector('summary').textContent='更多选项 · 导师、称谓、作业和建议';
   const sources=el('sources');sources.open=false;const list=sources.querySelector('ul');list.replaceChildren();
   for(const r of current.lessons){const li=document.createElement('li');li.textContent=[r.lessonDate||'日期未提供',r.checkIn,r.courseName,r.teacherName&&'导师：'+r.teacherName,'内容：'+(r.content||'未填写'),'作业：'+(r.homework||'未填写')].filter(Boolean).join(' · ');list.append(li);}
   el('homework-hint').textContent=current.lessons.every(r=>r.lessonDate)?'仅带入最近一次上课的作业；最新记录为空时不沿用旧作业。请确认是否仍适用。':'部分课程缺少日期，无法确定最新作业，请手动填写。';
-  updateCacheButton();dialog.showModal();el('teacher').focus();
+  updateCacheButton();dialog.showModal();el('project').focus({preventScroll:true});dialog.scrollTop=0;
  }};
 })();

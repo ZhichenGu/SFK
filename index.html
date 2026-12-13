@@ -17,9 +17,9 @@ header .header-actions{display:flex;align-items:center;gap:12px;margin-left:auto
 @page{size:A4 portrait;margin:0}
 @media print{html,body{margin:0!important;padding:0!important;background:white!important}body>*:not(.print-root){display:none!important}.print-root{display:block!important;width:210mm;height:297mm;overflow:hidden}.print-root svg{display:block;width:210mm;height:297mm}dialog{display:none!important}}
 </style>
-</head>
+<link rel="stylesheet" href="design-system/tokens.css?v=0.18&amp;build=1"><link rel="stylesheet" href="design-system/components.css?v=0.18&amp;build=1"></head>
 <body>
-<header><a class="brand" id="home-link" href="./" aria-label="返回首页"><span class="mark" aria-hidden="true">课</span><div><div class="eyebrow">TEACHING WORKSPACE</div><div class="brand-title"><h1>学生上课签单</h1><span class="app-version" id="app-version" title="v0.11 · 签名修复与差异化反馈风格">v0.11</span></div></div></a><p>课后记录</p><button class="mobile-preview" type="button" data-action="preview">预览</button></header>
+<header><a class="brand" id="home-link" href="./" aria-label="返回首页"><span class="mark" aria-hidden="true">课</span><div><div class="eyebrow">TEACHING WORKSPACE</div><div class="brand-title"><h1>学生上课签单</h1><span class="app-version" id="app-version" title="v0.18 · 简化签单与反馈流程">v0.18</span></div></div></a><p>课后记录</p><button class="mobile-preview" type="button" data-action="preview">预览</button></header>
 <main class="layout" hidden>
 <form id="record-form" novalidate>
 <section class="section" aria-labelledby="basic-title"><h2 id="basic-title"><span class="num">01</span>课程信息</h2><div class="grid">
@@ -112,16 +112,16 @@ async function performExport(kind){const svg=currentDocument.svg;const buttons=[
 document.querySelectorAll('[data-action]').forEach(btn=>btn.onclick=()=>{if(btn.dataset.action==='preview'){render();$('large-paper').innerHTML=currentDocument.svg;$('preview-dialog').showModal();}else requestExport(btn.dataset.action);});$('close-preview').onclick=()=>$('preview-dialog').close();window.addEventListener('beforeprint',render);window.addEventListener('beforeunload',e=>{if(window.SFKHasUnsavedChanges?.()){e.preventDefault();e.returnValue='';}});
 render();
 </script>
-<script src="config.js?v=0.11"></script>
-<script src="fonts.js?v=0.11"></script>
-<script src="cloud.js?v=0.11"></script>
-<script src="sharing.js?v=0.11"></script>
-<script src="exports.js?v=0.11"></script>
-<script src="feedback.js?v=0.11"></script>
-<script src="workspace.js?v=0.11"></script>
-<script src="users.js?v=0.11"></script>
-<script src="batch.js?v=0.11"></script>
-<script src="ocr-parser.js?v=0.11"></script>
-<script src="ocr.js?v=0.11"></script>
-</body>
+<script src="config.js?v=0.18&amp;build=1"></script>
+<script src="fonts.js?v=0.18&amp;build=1"></script>
+<script src="cloud.js?v=0.18&amp;build=1"></script>
+<script src="sharing.js?v=0.18&amp;build=1"></script>
+<script src="exports.js?v=0.18&amp;build=1"></script>
+<script src="feedback.js?v=0.18&amp;build=1"></script>
+<script src="workspace.js?v=0.18&amp;build=1"></script>
+<script src="users.js?v=0.18&amp;build=1"></script>
+<script src="batch.js?v=0.18&amp;build=1"></script>
+<script src="ocr-parser.js?v=0.18&amp;build=1"></script>
+<script src="ocr.js?v=0.18&amp;build=1"></script>
+<script src="report.js?v=0.18&amp;build=1"></script><script src="archive.js?v=0.18&amp;build=1"></script></body>
 </html>

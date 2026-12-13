@@ -1,0 +1,16 @@
+:root {
+ --ink:#202637; --muted:#59667f; --paper:white; --tint:#f1f4ff; --danger:#a52626;
+ --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px;
+ --small:14px; --body:16px; --heading:24px; --control:40px; --corner:12px;
+}
+
+/* Shared reading scale and page measure, v0.17 */
+:root{
+ --ui-font:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+ --caption:13px;--reading:15px;--subheading:18px;--page-title:22px;
+ --leading-tight:1.35;--leading-ui:1.5;--leading-copy:1.75;
+ --weight-body:400;--weight-label:500;--weight-heading:600;
+ --page:1280px;--gutter:var(--s6);--block:32px;--surface:#f4f6fa;
+ --field-line:#d7ddea;--radius-control:var(--s2);--touch:44px;
+}
+@media(max-width:600px){:root{--gutter:var(--s4);--block:var(--s5)}}

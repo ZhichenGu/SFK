@@ -194,7 +194,7 @@ window.SFKBatch=(()=>{
     document.querySelector('main.layout').hidden=true;
     const dash=document.getElementById('dashboard');if(dash)dash.hidden=true;if(window.SFKOCR&&SFKOCR.view)SFKOCR.view.hidden=true;
     view.hidden=false;
-    document.querySelector('h1').textContent='批量新建签单';
+    document.querySelector('h1').textContent='教学工作台';
     $('batch-exportall').hidden=!rows.some(r=>r.link);
     draw();loadNames();status(cloud.configured?'':'本地预览：记录保存在此浏览器，无法生成远程链接。');
     window.scrollTo(0,0);

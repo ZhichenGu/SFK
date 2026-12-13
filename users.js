@@ -39,7 +39,7 @@ window.SFKUser=(()=>{
   function updateChip(){if(_active){chip.style.display='';chipBtn.textContent=(_current?_current.name:'访客')+' ▾';chipBtn.title=(_current?_current.name:'访客')+' · 切换用户';}else{chip.style.display='none';}}
 
   const view=document.createElement('main');view.id='user-select';view.className='user-select';view.hidden=true;
-  view.innerHTML='<div class="us-card"><h2>选择使用身份</h2><p class="us-sub">选择你的名字进入个人工作台（只看自己的签单）；或使用访客模式自由填写。</p><div id="us-recent"></div><div class="us-section-label">全部老师</div><div id="us-list"></div><div class="us-add"><input id="us-name" maxlength="24" placeholder="新老师姓名"><button type="button" id="us-add-btn">＋ Add User</button></div><button type="button" class="us-guest" id="us-guest">访客模式 · 自由填写</button><p class="us-status" id="us-status" role="status"></p></div>';
+  view.innerHTML='<div class="us-card"><h2>选择使用身份</h2><p class="us-sub">选择你的名字进入个人工作台（只看自己的签单）；或使用访客模式自由填写。</p><div id="us-recent"></div><div class="us-section-label">全部老师</div><div id="us-list"></div><div class="us-add"><input id="us-name" maxlength="24" placeholder="新老师姓名"><button type="button" id="us-add-btn">添加老师</button></div><button type="button" class="us-guest" id="us-guest">访客模式 · 自由填写</button><p class="us-status" id="us-status" role="status"></p></div>';
   document.body.append(view);
 
   function usRow(u,recent){
@@ -56,7 +56,7 @@ window.SFKUser=(()=>{
     const dash=document.getElementById('dashboard');if(dash)dash.hidden=true;
     document.querySelector('main.layout').hidden=true;
     if(window.SFKBatch&&SFKBatch.view)SFKBatch.view.hidden=true;if(window.SFKOCR&&SFKOCR.view)SFKOCR.view.hidden=true;
-    document.querySelector('h1').textContent='选择使用身份';
+    document.querySelector('h1').textContent='教学工作台';
     $('us-status').textContent='';updateChip();
     $('us-recent').replaceChildren();$('us-list').replaceChildren();
     let teachers=[];
@@ -64,7 +64,7 @@ window.SFKUser=(()=>{
     const last=readLast();
     if(last)$('us-recent').append(usRow(last,true));
     teachers.filter(t=>!(last&&last.id===t.id)).forEach(t=>$('us-list').append(usRow(t,false)));
-    if(!teachers.length&&!last)$('us-list').innerHTML='<p class="us-sub">还没有老师，用下方「＋ Add User」添加第一位。</p>';
+    if(!teachers.length&&!last)$('us-list').innerHTML='<p class="us-sub">还没有老师，用下方「添加老师」添加第一位。</p>';
     window.scrollTo(0,0);
   }
   function select(u){_current=u;_active=true;writeLast(u);updateChip();view.hidden=true;if(window.SFKShowDashboard)window.SFKShowDashboard();}
